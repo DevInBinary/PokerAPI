@@ -2,13 +2,11 @@ import {Body, Get, Controller, Dependencies, HttpCode, HttpStatus, Param, Post} 
 import { TablesService } from './tables.service';
 
 @Controller('tables')
-@Dependencies('tablesService')
 export class TablesController {
-    tablesService = new TablesService()
 
-    constructor(tablesService : TablesService) {
-        this.tablesService = tablesService;
-    }
+    constructor(
+        private readonly tablesService: TablesService
+    ) {}
     @Get()
     tables() {
         return this.tablesService.getAll()
