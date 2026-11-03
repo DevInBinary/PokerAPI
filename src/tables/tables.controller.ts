@@ -4,10 +4,10 @@ import { TablesService } from './tables.service';
 @Controller('tables')
 @Dependencies('tablesService')
 export class TablesController {
-    tablesService:TablesService
+    tablesService = new TablesService()
 
     constructor(tablesService : TablesService) {
-        this.tablesService = TablesController;
+        this.tablesService = tablesService;
     }
     @Get()
     tables() {
