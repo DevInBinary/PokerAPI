@@ -16,7 +16,7 @@ export class TablesController {
     @HttpCode(HttpStatus.OK)
     getTable(@Param('id') id: number) {
         // This action returns all details on the cat identified by name
-        return "http://localhost:1234/tables/" + id + " returns " + this.tablesService.getOne(id)
+        return "http://localhost:8080/tables/" + id + " returns " + this.tablesService.getOne(id)
     }
 
     @Post()
