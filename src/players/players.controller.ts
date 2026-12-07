@@ -1,4 +1,4 @@
-import {Body, Controller, Get, HttpCode, HttpStatus, Param, Post} from '@nestjs/common';
+import {Body, Controller, Get, HttpCode, HttpStatus, Param, Post, ParseIntPipe} from '@nestjs/common';
 import {PlayersService} from "./players.service";
 
 @Controller('players')
@@ -13,7 +13,7 @@ export class PlayersController {
 
     @Get(':id')
     @HttpCode(HttpStatus.OK)
-    getTable(@Param('id') id: number) {
+    getTable(@Param('id', ParseIntPipe) id: number) {
         // This action returns all details on the cat identified by name
         return "http://localhost:1234/players/" + id + " returns " + this.playersService.getOne(id)
     }

@@ -1,5 +1,6 @@
-import {Body, Get, Controller, HttpCode, HttpStatus, Param, Post} from '@nestjs/common';
+import {Body, Get, Controller, HttpCode, HttpStatus, Param, Post, ParseIntPipe} from '@nestjs/common';
 import { TablesService } from './tables.service';
+import { CreateTableDto } from './tables.dto';
 
 @Controller('tables')
 export class TablesController {
@@ -13,13 +14,15 @@ export class TablesController {
 
     @Get(':id')
     @HttpCode(HttpStatus.OK)
-    getTable(@Param('id') id: string) {
+    getTable(@Param('id', ParseIntPipe) id: number) {
         // This action returns all details on the cat identified by name
         return this.tablesService.getOne(Number(id));
     }
 
     @Post()
-    createOne(@Body("name") name : string){
-        return this.tablesService.create(name)
+    createOne(@Body() body : CreateTableDto){
+        return this.tablesService.create(body.name)
     }
+
+    
 }
