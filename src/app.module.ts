@@ -8,7 +8,7 @@ import { PlayersService } from './players/players.service';
 import { PlayersController } from './players/players.controller';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthModule } from './auth/auth.module.js';
-import { UsersModule } from './users/users.module.js';
+import { PlayersModule } from './players/players.module';
 
 @Module({
   imports: [ConfigModule.forRoot(), 
@@ -18,7 +18,7 @@ import { UsersModule } from './users/users.module.js';
                   idleTtl: '3d', // or after 3 days without a request
                 },
             }),
-            UsersModule,
+            PlayersModule,
             AuthModule,
             ],
   controllers: [AppController, TablesController, PlayersController],
