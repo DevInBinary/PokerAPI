@@ -29,7 +29,7 @@ import {TypeOrmModule} from '@nestjs/typeorm';
             PlayersModule,
             AuthModule,
             ],
-  controllers: [AppController, TablesController, PlayersController],
-  providers: [AppService, TablesService, PlayersService],
+  controllers: [AppController, TablesController],
+  providers: [AppService, TablesService],
 })
 export class AppModule {}
