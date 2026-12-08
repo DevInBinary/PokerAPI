@@ -1,5 +1,6 @@
 import {Body, Controller, Get, HttpCode, HttpStatus, Param, Post, ParseIntPipe} from '@nestjs/common';
 import {PlayersService} from "./players.service";
+import { Public } from '@nestjs/authentication';
 
 @Controller('players')
 export class PlayersController {
@@ -13,13 +14,10 @@ export class PlayersController {
 
     @Get(':id')
     @HttpCode(HttpStatus.OK)
+    @Public()
     getTable(@Param('id', ParseIntPipe) id: number) {
         // This action returns all details on the cat identified by name
-        return "http://localhost:1234/players/" + id + " returns " + this.playersService.getOne(id)
+        return this.playersService.getOne(id)
     }
 
-    @Post()
-    createOne(@Body("name") name : string){
-        return this.playersService.create(name)
-    }
 }

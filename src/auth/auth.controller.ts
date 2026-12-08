@@ -17,8 +17,8 @@ export class AuthController {
   @Post('sign-up')
   async signUp(@Body() body: SignUpDto) {
     const player = await this.credentialsService.register(body.email, body.password);
-    await this.signInService.signIn(player.id, { method: 'password' });
-    await this.credentialsService.create(body.email, body.password);
+    await this.signInService.signIn(String(player.id), { method: 'password' });
+    await this.playerService.create(body.email, body.password);
     return player;
   }
 
@@ -29,7 +29,7 @@ export class AuthController {
     if (!player) {
       throw new UnauthorizedException('Invalid email or password');
     }
-    const { session } = await this.signInService.signIn(player.id, { method: 'password' });
+    const { session } = await this.signInService.signIn(String(player.id), { method: 'password' });
     return { mfaRequired: session.mfa === 'pending' };
   }
 }
