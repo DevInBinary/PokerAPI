@@ -11,4 +11,7 @@ export class Player {
 
     @Column()
     password: string;
+
+    @Column()
+    bank: number = 1000;
 }
