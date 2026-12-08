@@ -1,3 +1,5 @@
+//auth.dto.ts
+
 import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class SignUpDto {

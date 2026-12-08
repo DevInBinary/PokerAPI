@@ -1,3 +1,4 @@
+//session-auth.provider.ts
 
 import { Injectable } from '@nestjs/common';
 import { AuthenticationRegistry, SessionCookieProvider, type SessionRecord } from '@nestjs/authentication';

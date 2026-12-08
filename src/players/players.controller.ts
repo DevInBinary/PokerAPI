@@ -1,3 +1,5 @@
+//players.controller.ts
+
 import {Body, Controller, Get, HttpCode, HttpStatus, Param, Post, ParseIntPipe} from '@nestjs/common';
 import {PlayersService} from "./players.service";
 import { Public } from '@nestjs/authentication';

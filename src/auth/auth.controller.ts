@@ -1,5 +1,6 @@
+//auth.controller.ts
 
-import { Body, Controller, HttpCode, Post, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, NotFoundException, Param, ParseIntPipe, Patch, Post, Query, UnauthorizedException } from '@nestjs/common';
 import { Public, SignInService } from '@nestjs/authentication';
 import { SignInDto, SignUpDto } from './auth.dto.js';
 import { CredentialsService } from './credentials.service.js';
@@ -18,7 +19,7 @@ export class AuthController {
   async signUp(@Body() body: SignUpDto) {
     const player = await this.credentialsService.register(body.email, body.password);
     await this.signInService.signIn(String(player.id), { method: 'password' });
-    await this.playerService.create(body.email, body.password);
+    //await this.playerService.create(body.email, body.password);
     return player;
   }
 
@@ -31,5 +32,14 @@ export class AuthController {
     }
     const { session } = await this.signInService.signIn(String(player.id), { method: 'password' });
     return { mfaRequired: session.mfa === 'pending' };
+  }
+
+  @Get('by-email')
+  async findByEmail(@Query('email') email: string) {
+    const player = await this.playerService.findByEmail(email);
+    if (!player) {
+      throw new NotFoundException('Player not found');
+    }
+    return player;
   }
 }

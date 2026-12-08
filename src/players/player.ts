@@ -1,3 +1,5 @@
+//player.ts
+
 export type Role = 'customer' | 'staff' | 'admin';
 
 export interface Player {
