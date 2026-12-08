@@ -3,6 +3,7 @@ import { Body, Controller, HttpCode, Post, UnauthorizedException } from '@nestjs
 import { Public, SignInService } from '@nestjs/authentication';
 import { SignInDto, SignUpDto } from './auth.dto.js';
 import { CredentialsService } from './credentials.service.js';
+import { PlayersService } from '../players/players.service.js';
 
 @Public()
 @Controller('auth')
@@ -10,23 +11,25 @@ export class AuthController {
   constructor(
     private readonly credentialsService: CredentialsService,
     private readonly signInService: SignInService,
+    private readonly playerService: PlayersService,
   ) {}
 
   @Post('sign-up')
   async signUp(@Body() body: SignUpDto) {
-    const user = await this.credentialsService.register(body.email, body.password);
-    await this.signInService.signIn(user.id, { method: 'password' });
-    return user;
+    const player = await this.credentialsService.register(body.email, body.password);
+    await this.signInService.signIn(player.id, { method: 'password' });
+    await this.credentialsService.create(body.email, body.password);
+    return player;
   }
 
   @Post('sign-in')
   @HttpCode(200)
   async signIn(@Body() body: SignInDto) {
-    const user = await this.credentialsService.verify(body.email, body.password);
-    if (!user) {
+    const player = await this.credentialsService.verify(body.email, body.password);
+    if (!player) {
       throw new UnauthorizedException('Invalid email or password');
     }
-    const { session } = await this.signInService.signIn(user.id, { method: 'password' });
+    const { session } = await this.signInService.signIn(player.id, { method: 'password' });
     return { mfaRequired: session.mfa === 'pending' };
   }
 }

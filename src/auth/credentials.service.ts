@@ -3,6 +3,9 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 import { PlayersRepository } from '../players/players.repository';
 import { Player } from '../players/player';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Player as PlayerEntity} from '../entities/player.entity';
 
 
 @Injectable()
@@ -10,6 +13,7 @@ export class CredentialsService {
   constructor(
     private readonly playersRepository: PlayersRepository,
     private readonly passwordHasher: PasswordHasher,
+    @InjectRepository(PlayerEntity) private repo : Repository<PlayerEntity>
   ) {}
 
   async register(email: string, password: string): Promise<Player> {
@@ -35,5 +39,10 @@ export class CredentialsService {
       await this.playersRepository.updatePasswordHash(found.user.id, await this.passwordHasher.hash(password));
     }
     return found.user;
+  }
+
+  async create(email: string, password: string): Promise<PlayerEntity> {
+    const player = this.repo.create({email: email, password: password})
+    return this.repo.save(player)
   }
 }

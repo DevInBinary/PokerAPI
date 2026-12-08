@@ -9,9 +9,17 @@ import { PlayersController } from './players/players.controller';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthModule } from './auth/auth.module.js';
 import { PlayersModule } from './players/players.module';
+import {TypeOrmModule} from '@nestjs/typeorm';
 
 @Module({
-  imports: [ConfigModule.forRoot(), 
+  imports:  [TypeOrmModule.forRoot({
+              type: "better-sqlite3",
+              database: "db.sqlite",
+              autoLoadEntities: true,
+              synchronize: true
+            }),
+    
+            ConfigModule.forRoot(), 
             AuthenticationModule.forRoot({
                 session: {
                   absoluteTtl: '14d', // signed out after 14 days, however active
