@@ -1,0 +1,358 @@
+From 6ad3efb0a9043de9d80bdb1db568a64ad789bb8e Mon Sep 17 00:00:00 2001
+From: Docusland <erwann.duclos@gmail.com>
+Date: Tue, 8 Dec 2026 14:12:59 +0100
+Subject: [PATCH 2/2] Unfinished migration from PlayerRepository to
+ PlayerService
+
+---
+ db.sqlite                         | Bin 16384 -> 12288 bytes
+ package-lock.json                 |   1 +
+ src/auth/auth.controller.ts       |   6 +--
+ src/auth/credentials.service.ts   |  29 +++++--------
+ src/auth/session-auth.provider.ts |  11 +++--
+ src/entities/player.entity.ts     |   3 ++
+ src/players/players.controller.ts |   8 ++--
+ src/players/players.module.ts     |   5 +--
+ src/players/players.repository.ts |  67 ------------------------------
+ src/players/players.service.ts    |  33 +++++++++++----
+ 10 files changed, 54 insertions(+), 109 deletions(-)
+ delete mode 100644 src/players/players.repository.ts
+
+diff --git a/db.sqlite b/db.sqlite
+index 0841db863542c30d29c8e4de9d6510c19bdeec5f..a39edd53e36ff5d182cc75c8ff742226a1681b94 100644
+GIT binary patch
+delta 187
+zcmZo@U~EX3AT7wmz`(!^#4x}(QO6i4s5f&XFHney?>7U#FW>LYf&$%qla2X<xEc)@
+z*~KL#8Jnyp_wh$hmgX0qoXV%5n3R~8t)!5dSCX2ZTBP9TAEMwF>f@scGJ}!-8Uz2e
+z&4LPN_)RnzSsBz#nMzWNOB_Ii9*{6JG7iqqNzH`OIf{yk%r781zcTQD-OOn4nxC7K
+Oky(<nASbahwFm%E`7SE}
+
+delta 331
+zcmZojXlP)ZAT7wkz`y{*j6gQ~L>*&c76!eU8+rL#8JPHHGVmMo&E$Q$v9OreqtTRw
+zU0hd}u}QWhF)1gtBsI4nzbLV&GQJ=uu`;y?ozLVP<mwpWsu1Gn<m0NKgpi(G&Tl>W
+z48N>gqc+q)PK1Gt;y^J;NyaA5$>IFbAZ3#`@ryHRPX5go#0hj^HBhe67bK^cmzbNX
+zq)?Vvl$?=Rq~OQK!UmLQVBiH}M*iCj{I@p?DqQ3@RAyvhP&W)nEG{n3FG?{qGB#06
+zOv%m6b4aa7%q_@CP1Q@z&xL6E%E14X{{c|j6@CR_CT3j@grgyT<YZ!&<b*JRs-Eyq
+HY>)u}fi_*)
+
+diff --git a/package-lock.json b/package-lock.json
+index d1735c2..6f830b7 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -4088,6 +4088,7 @@
+       "version": "13.2.0",
+       "resolved": "https://registry.npmjs.org/better-sqlite3/-/better-sqlite3-13.2.0.tgz",
+       "integrity": "sha512-Z8Q/9x/uNyKxA1v4FNodyItRVRw1TeKBrmj32JhxhR0ceNcBY+wMobt/Bv7M7TzwPAXjnZRtNaEsATnUZSKWZQ==",
++      "hasInstallScript": true,
+       "license": "MIT",
+       "dependencies": {
+         "node-addon-api": "^8.0.0"
+diff --git a/src/auth/auth.controller.ts b/src/auth/auth.controller.ts
+index f7bdbca..f323326 100644
+--- a/src/auth/auth.controller.ts
++++ b/src/auth/auth.controller.ts
+@@ -17,8 +17,8 @@ export class AuthController {
+   @Post('sign-up')
+   async signUp(@Body() body: SignUpDto) {
+     const player = await this.credentialsService.register(body.email, body.password);
+-    await this.signInService.signIn(player.id, { method: 'password' });
+-    await this.credentialsService.create(body.email, body.password);
++    await this.signInService.signIn(String(player.id), { method: 'password' });
++    await this.playerService.create(body.email, body.password);
+     return player;
+   }
+ 
+@@ -29,7 +29,7 @@ export class AuthController {
+     if (!player) {
+       throw new UnauthorizedException('Invalid email or password');
+     }
+-    const { session } = await this.signInService.signIn(player.id, { method: 'password' });
++    const { session } = await this.signInService.signIn(String(player.id), { method: 'password' });
+     return { mfaRequired: session.mfa === 'pending' };
+   }
+ }
+diff --git a/src/auth/credentials.service.ts b/src/auth/credentials.service.ts
+index dea2318..2022c3c 100644
+--- a/src/auth/credentials.service.ts
++++ b/src/auth/credentials.service.ts
+@@ -1,48 +1,41 @@
+ 
+ import { ConflictException, Injectable } from '@nestjs/common';
+ import { PasswordHasher } from '@nestjs/authentication';
+-import { PlayersRepository } from '../players/players.repository';
+-import { Player } from '../players/player';
+ import { InjectRepository } from '@nestjs/typeorm';
+ import { Repository } from 'typeorm';
+-import { Player as PlayerEntity} from '../entities/player.entity';
++import { Player, Player as PlayerEntity} from '../entities/player.entity';
++import { PlayersService } from '../players/players.service';
+ 
+ 
+ @Injectable()
+ export class CredentialsService {
+   constructor(
+-    private readonly playersRepository: PlayersRepository,
+     private readonly passwordHasher: PasswordHasher,
+-    @InjectRepository(PlayerEntity) private repo : Repository<PlayerEntity>
++    private readonly playerService: PlayersService
+   ) {}
+ 
+   async register(email: string, password: string): Promise<Player> {
+-    if (await this.playersRepository.findByEmail(email)) {
++    if (await this.playerService.findByEmail(email)) {
+       throw new ConflictException('Email already registered');
+     }
+     // The address is unverified: anyone can type any email into a sign-up form.
+-    return this.playersRepository.create(email, { passwordHash: await this.passwordHasher.hash(password) });
++    return this.playerService.create(email, await this.passwordHasher.hash(password));
+   }
+ 
+   /** The user, or `null` when the email or the password is wrong. */
+   async verify(email: string, password: string): Promise<Player | null> {
+-    const found = await this.playersRepository.findCredentials(email);
++    const found = await this.playerService.findCredentials(email);
+     // With no account (or no password), verify() checks a dummy hash, so the
+     // response time does not reveal which emails are registered.
+-    const valid = await this.passwordHasher.verify(password, found?.passwordHash);
+-    if (!valid || !found?.passwordHash) {
++    const valid = await this.passwordHasher.verify(password, found?.password);
++    if (!valid || !found?.password) {
+       return null;
+     }
+     // The cost settings changed since this hash was stored: upgrade it now,
+     // while we have the plaintext.
+-    if (this.passwordHasher.needsRehash(found.passwordHash)) {
+-      await this.playersRepository.updatePasswordHash(found.user.id, await this.passwordHasher.hash(password));
++    if (this.passwordHasher.needsRehash(found.password)) {
++      await this.playerService.updatePasswordHash(found.id, await this.passwordHasher.hash(password));
+     }
+-    return found.user;
+-  }
+-
+-  async create(email: string, password: string): Promise<PlayerEntity> {
+-    const player = this.repo.create({email: email, password: password})
+-    return this.repo.save(player)
++    return found;
+   }
+ }
+diff --git a/src/auth/session-auth.provider.ts b/src/auth/session-auth.provider.ts
+index 7e4ce89..707259b 100644
+--- a/src/auth/session-auth.provider.ts
++++ b/src/auth/session-auth.provider.ts
+@@ -1,15 +1,18 @@
+ 
+ import { Injectable } from '@nestjs/common';
+ import { AuthenticationRegistry, SessionCookieProvider, type SessionRecord } from '@nestjs/authentication';
+-import type { Player } from '../players/player.js';
+-import { PlayersRepository } from '../players/players.repository.js';
++import { InjectRepository } from '@nestjs/typeorm';
++import { Repository } from 'typeorm';
++import { PlayersService } from '../players/players.service.js';
++import { Player } from '../entities/player.entity.js';
++
+ 
+ 
+ @Injectable()
+ export class SessionAuth extends SessionCookieProvider<Player> {
+   constructor(
+-    private readonly PlayersRepository: PlayersRepository,
+     registry: AuthenticationRegistry,
++    private readonly playerService:PlayersService
+   ) {
+     super();
+     // Adds this provider to the chain the guard runs for every request.
+@@ -19,6 +22,6 @@ export class SessionAuth extends SessionCookieProvider<Player> {
+   // Called for every request with a live session cookie.
+   // Returning null (the user was deleted) ends the session.
+   validate(session: SessionRecord) {
+-    return this.PlayersRepository.findById(session.userId);
++    return this.playerService.getOne(Number(session.userId));
+   }
+ }
+diff --git a/src/entities/player.entity.ts b/src/entities/player.entity.ts
+index eefe746..7e04004 100644
+--- a/src/entities/player.entity.ts
++++ b/src/entities/player.entity.ts
+@@ -11,4 +11,7 @@ export class Player {
+ 
+     @Column()
+     password: string;
++
++    @Column()
++    bank: number = 1000;
+ }
+\ No newline at end of file
+diff --git a/src/players/players.controller.ts b/src/players/players.controller.ts
+index 8e1c6f3..59102cf 100644
+--- a/src/players/players.controller.ts
++++ b/src/players/players.controller.ts
+@@ -1,5 +1,6 @@
+ import {Body, Controller, Get, HttpCode, HttpStatus, Param, Post, ParseIntPipe} from '@nestjs/common';
+ import {PlayersService} from "./players.service";
++import { Public } from '@nestjs/authentication';
+ 
+ @Controller('players')
+ export class PlayersController {
+@@ -13,13 +14,10 @@ export class PlayersController {
+ 
+     @Get(':id')
+     @HttpCode(HttpStatus.OK)
++    @Public()
+     getTable(@Param('id', ParseIntPipe) id: number) {
+         // This action returns all details on the cat identified by name
+-        return "http://localhost:1234/players/" + id + " returns " + this.playersService.getOne(id)
++        return this.playersService.getOne(id)
+     }
+ 
+-    @Post()
+-    createOne(@Body("name") name : string){
+-        return this.playersService.create(name)
+-    }
+ }
+diff --git a/src/players/players.module.ts b/src/players/players.module.ts
+index 9545d73..cbc6d1c 100644
+--- a/src/players/players.module.ts
++++ b/src/players/players.module.ts
+@@ -1,14 +1,13 @@
+ import { Module } from '@nestjs/common';
+ import { PlayersController } from './players.controller.js';
+ import { PlayersService } from './players.service.js';
+-import { PlayersRepository } from './players.repository.js';
+ import { TypeOrmModule } from '@nestjs/typeorm';
+ import { Player } from '../entities/player.entity.js';
+ 
+ @Module({
+   imports: [TypeOrmModule.forFeature([Player])],
+   controllers: [PlayersController],
+-  providers: [PlayersRepository, PlayersService],
+-  exports: [PlayersRepository, PlayersService],
++  providers: [PlayersService],
++  exports: [PlayersService],
+ })
+ export class PlayersModule {}
+\ No newline at end of file
+diff --git a/src/players/players.repository.ts b/src/players/players.repository.ts
+deleted file mode 100644
+index 093d97e..0000000
+--- a/src/players/players.repository.ts
++++ /dev/null
+@@ -1,67 +0,0 @@
+-import { randomUUID } from 'node:crypto';
+-import { Injectable } from '@nestjs/common';
+-import type { Player } from './player.js';
+-
+-interface PlayerRow extends Player {
+-  passwordHash: string | null;
+-}
+-
+-/**
+- * In-memory stand-in for your data layer (Prisma, Drizzle, TypeORM, ...).
+- * Only `Player` objects leave this class: password hashes stay inside.
+- */
+-@Injectable()
+-export class PlayersRepository {
+-  private readonly rows = new Map<string, PlayerRow>([]);
+-
+-  async create(
+-    email: string,
+-    { passwordHash = null, emailVerified = false }: { passwordHash?: string | null; emailVerified?: boolean } = {},
+-  ): Promise<Player> {
+-    const row: PlayerRow = { id: randomUUID(), email: normalize(email), emailVerified, roles: ['customer'], passwordHash };
+-    this.rows.set(row.id, row);
+-    return toPlayer(row);
+-  }
+-
+-  async findById(id: string): Promise<Player | null> {
+-    const row = this.rows.get(id);
+-    return row ? toPlayer(row) : null;
+-  }
+-
+-  async findByEmail(email: string): Promise<Player | null> {
+-    const row = this.findRow(email);
+-    return row ? toPlayer(row) : null;
+-  }
+-
+-  /** For password sign-in only. */
+-  async findCredentials(email: string): Promise<{ user: Player; passwordHash: string | null } | null> {
+-    const row = this.findRow(email);
+-    return row ? { user: toPlayer(row), passwordHash: row.passwordHash } : null;
+-  }
+-
+-  async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
+-    const row = this.rows.get(id);
+-    if (row) {
+-      row.passwordHash = passwordHash;
+-    }
+-  }
+-
+-  async updateEmail(id: string, email: string): Promise<Player | null> {
+-    const row = this.rows.get(id);
+-    if (!row) {
+-      return null;
+-    }
+-    row.email = normalize(email);
+-    row.emailVerified = false; // nobody has proven the new address yet
+-    return toPlayer(row);
+-  }
+-
+-  private findRow(email: string) {
+-    const normalized = normalize(email);
+-    return [...this.rows.values()].find((row) => row.email === normalized);
+-  }
+-}
+-
+-// As the package passes addresses to handlers: an accent typed as two code points matches the stored one.
+-const normalize = (email: string) => email.trim().normalize('NFC').toLowerCase();
+-const toPlayer = ({ id, email, emailVerified, roles }: PlayerRow): Player => ({ id, email, emailVerified, roles: [...roles] });
+diff --git a/src/players/players.service.ts b/src/players/players.service.ts
+index 6aab262..21020bc 100644
+--- a/src/players/players.service.ts
++++ b/src/players/players.service.ts
+@@ -1,20 +1,35 @@
+ import { Injectable } from '@nestjs/common';
++import { Player } from '../players/player';
++import { InjectRepository } from '@nestjs/typeorm';
++import { Repository } from 'typeorm';
++import { Player as PlayerEntity} from '../entities/player.entity';
+ 
+ @Injectable()
+ export class PlayersService {
+     players: string[];
+-    constructor() {
+-        this.players = ['Player1', 'Player2',  'Player3'];
++    constructor(@InjectRepository(PlayerEntity) private repo : Repository<PlayerEntity>) {
++        
+     }
+-    getOne(position: number)  {
+-        if (position < this.players.length) {
+-            return this.players[position];
+-        }
++    getOne(id: number)  {
++        return this.repo.findOneBy({ id });
+     }
+     getAll() {
+-        return this.players;
++        return this.repo.find()
+     }
+-    create(name: string) {
+-        this.players.push(name);
++    async create(email: string, password: string) {
++        const player = this.repo.create({email: email, password: password})
++        return this.repo.save(player)
++    }
++    async updatePasswordHash(user_id: number, hashed_password:string) : Promise<PlayerEntity|null>{
++        // FIXME : This code was in the previous PlayerRepository
++        return null
++    }
++    async findCredentials(email:string) : Promise<PlayerEntity|null>{
++ // FIXME : This code was in the previous PlayerRepository
++        return null
++    }
++    async findByEmail(email: string) : Promise<PlayerEntity|null>{
++ // FIXME : This code was in the previous PlayerRepository
++        return null
+     }
+ }
+-- 
+2.47.3
+
