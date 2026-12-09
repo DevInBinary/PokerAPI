@@ -1,93 +1,61 @@
 //tables.service.ts
 
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { AIPlayer  } from '../players/aiplayer';
+import type { AIPlayer } from '../players/aiplayer.js';
 
 export interface Table {
     id: number;
     name: string;
     deck: string[];
     players: number[];
+    aiPlayers: AIPlayer[];
     started: boolean; //partie commencé ? true > oui, false > non
-    hands: Record<number, string[]>; //tableau associatif id joueur, les cartes de sa main
+    hands: Record<string, string[]>; //tableau associatif id joueur, les cartes de sa main
 }
 
 @Injectable()
 export class TablesService {
     tables: Table[];
     private nextAiPlayerId = 1;
+    private static readonly TABLE_SIZE = 3;
 
     /* Constructeur de TablesService */
     constructor() {
-    this.tables = [
-        {
-            id: 1,
-            name: 'Table1',
+        this.tables = [1, 2, 3].map((id) => this.newTable(id, `Table${id}`));
+    }
+
+    private newTable(id: number, name: string): Table {
+        return {
+            id,
+            name,
             deck: this.createDeck(),
             players: [],
+            aiPlayers: [],
             started: false,
-            hands: {}
-        },
-        {
-            id: 2,
-            name: 'Table2',
-            deck: this.createDeck(),
-            players: [],
-            started: false,
-            hands: {}
-        },
-        {
-            id: 3,
-            name: 'Table3',
-            deck: this.createDeck(),
-            players: [],
-            started: false,
-            hands: {}
-        },
-    ];
-  }
+            hands: {},
+        };
+    }
 
     /* méthodes privées */
     private createDeck(): string[] {
         const deck = [
-        'A♠', 'K♠', 'Q♠', 'J♠', '10♠', '9♠', '8♠', '7♠', '6♠', '5♠', '4♠', '3♠', '2♠',
-        'A♥', 'K♥', 'Q♥', 'J♥', '10♥', '9♥', '8♥', '7♥', '6♥', '5♥', '4♥', '3♥', '2♥',
-        'A♦', 'K♦', 'Q♦', 'J♦', '10♦', '9♦', '8♦', '7♦', '6♦', '5♦', '4♦', '3♦', '2♦',
-        'A♣', 'K♣', 'Q♣', 'J♣', '10♣', '9♣', '8♣', '7♣', '6♣', '5♣', '4♣', '3♣', '2♣',
+            'A♠', 'K♠', 'Q♠', 'J♠', '10♠', '9♠', '8♠', '7♠', '6♠', '5♠', '4♠', '3♠', '2♠',
+            'A♥', 'K♥', 'Q♥', 'J♥', '10♥', '9♥', '8♥', '7♥', '6♥', '5♥', '4♥', '3♥', '2♥',
+            'A♦', 'K♦', 'Q♦', 'J♦', '10♦', '9♦', '8♦', '7♦', '6♦', '5♦', '4♦', '3♦', '2♦',
+            'A♣', 'K♣', 'Q♣', 'J♣', '10♣', '9♣', '8♣', '7♣', '6♣', '5♣', '4♣', '3♣', '2♣',
         ]
         return this.shuffleDeck(deck);;
     }
 
     private shuffleDeck(deck: string[]): string[] {
-        return [...deck].sort(() => Math.random() - 0.5);
-    }
-
-    shuffle(tableId: number): Table {
-        const table = this.tables.find((t) => t.id === tableId);
-        if (!table) {
-        throw new NotFoundException('Table not found');
+        const cards = [...deck];
+        for (let i = cards.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [cards[i], cards[j]] = [cards[j], cards[i]];
         }
-        table.deck = this.shuffleDeck(table.deck);
-        return table;
+        return cards;
     }
-
-    private addAiPlayer(table: Table): AIPlayer {
-        const id = this.nextAiPlayerId++;
-        const ai: AIPlayer = { id: `ai-${id}`, name: `Bot ${id}`};
-        table.aiPlayers.push(ai);
-        return ai;
-    }
-
-    private syncAiPlayers(table: Table): void {
-        if (table.players.length === 1) {
-            if (table.aiPlayers.length === 0) {
-                this.addAiPlayer(table);
-            }
-        } else {
-            table.aiPlayers = [];
-        }
-    }
-
+    /* méthodes publiques */
     getOne(id: number): Table {
         const table = this.tables.find((t) => t.id === id);
         if (!table) {
@@ -100,18 +68,35 @@ export class TablesService {
         return this.tables;
     }
 
+    shuffle(tableId: number): Table {
+        const table = this.getOne(tableId);
+        table.deck = this.shuffleDeck(table.deck);
+        return table;
+    }
+
+    private addAiPlayer(table: Table): AIPlayer {
+        const id = this.nextAiPlayerId++;
+        const ai: AIPlayer = { id: `ai-${id}`, name: `Bot ${id}` };
+        table.aiPlayers.push(ai);
+        return ai;
+    }
+
+    private syncAiPlayers(table: Table): void {
+        if (table.players.length === 0) {
+            table.aiPlayers = [];
+            return;
+        }
+        const missing = Math.max(0, TablesService.TABLE_SIZE - table.players.length);
+        while (table.aiPlayers.length < missing) {
+            this.addAiPlayer(table);
+        }
+        table.aiPlayers = table.aiPlayers.slice(0, missing);
+    }
+
     create(name: string) {
-        const table: Table = {
-            id: this.tables.length + 1,
-            name,
-            deck: this.createDeck(),
-            players: [],
-            started: false,
-            hands: {}
-        };
-
+        // Attention : length + 1 réutilise un id si tu supprimes un jour une table.
+        const table = this.newTable(this.tables.length + 1, name);
         this.tables.push(table);
-
         return table;
     }
 
@@ -132,29 +117,20 @@ export class TablesService {
     }
 
     start(tableId: number): Table {
-        const table = this.tables.find((t) => t.id === tableId);
-        if (!table) {
-            throw new NotFoundException('Table not found');
-        }
-        table.players = table.players.filter((id) => id !== playerId);
-        return table;
-    }
+        const table = this.getOne(tableId);
 
-    start(tableId: number): Table {
-        const table = this.tables.find((t) => t.id === tableId);
-        if (!table) {
-            throw new NotFoundException('Table not found');
-        }
-
-        table.deck = this.shuffleDeck(table.deck);
+        // Paquet neuf à chaque partie : les pop() d'une partie précédente l'ont entamé.
+        table.deck = this.createDeck();
         table.started = true;
         table.hands = {};
 
-        for (const playerId of table.players) {
-            table.hands[playerId] = [table.deck.pop()!, table.deck.pop()!]; //.pop() -> supprime et renvoie le dernier élément du tableau
+        const everyone = [...table.players.map(String), ...table.aiPlayers.map((ai) => ai.id)];
+        for (const id of everyone) {
+            table.hands[id] = [table.deck.pop()!, table.deck.pop()!];
         }
-
         return table;
     }
 
 }
+
+
