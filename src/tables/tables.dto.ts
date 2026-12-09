@@ -11,3 +11,8 @@ export class PlayerTableDto {
   @IsInt()
   playerId: number;
 }
+
+export class AIPlayerTableDto {
+  @IsInt()
+  aiPlayerId: number;
+}
