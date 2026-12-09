@@ -18,8 +18,8 @@ import { Player } from '../entities/player.entity';
 export class PlayersController {
   constructor(private readonly playersService: PlayersService) {}
   @Get('me')
-  me(@CurrentUser('id') user: Player) {
-    return this.playersService.getAll();
+  me(@CurrentUser() user: Player) {
+    return user;  
   }
 
   @Get(':id')

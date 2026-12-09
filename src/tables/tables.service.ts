@@ -70,14 +70,23 @@ export class TablesService {
     }
 
     join(tableId: number, playerId: number): Table {
-    const table = this.tables.find((t) => t.id === tableId);
-    if (!table) {
-      throw new NotFoundException('Table not found');
+        const table = this.tables.find((t) => t.id === tableId);
+        if (!table) {
+            throw new NotFoundException('Table not found');
+        }
+        if (!table.players.includes(playerId)) {
+            table.players.push(playerId);
+        }
+        return table;
     }
-    if (!table.players.includes(playerId)) {
-      table.players.push(playerId);
+
+    leave(tableId: number, playerId: number): Table {
+        const table = this.tables.find((t) => t.id === tableId);
+        if (!table) {
+            throw new NotFoundException('Table not found');
+        }
+        table.players = table.players.filter((id) => id !== playerId);
+        return table;
     }
-    return table;
-  }
 
 }
