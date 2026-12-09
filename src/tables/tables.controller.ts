@@ -29,8 +29,8 @@ export class TablesController {
     }
 
     @Post(':id/shuffle')
-        @HttpCode(HttpStatus.OK)
-        shuffleTable(@Param('id', ParseIntPipe) id: number) {
+    @HttpCode(HttpStatus.OK)
+    shuffleTable(@Param('id', ParseIntPipe) id: number) {
         return this.tablesService.shuffle(id);
     }
 
@@ -44,6 +44,12 @@ export class TablesController {
     @HttpCode(HttpStatus.OK)
     leaveTable(@CurrentUser() user: Player, @Param('id', ParseIntPipe) id: number) {
         return this.tablesService.leave(id, user.id);
+    }
+
+    @Post(':id/start')
+    @HttpCode(HttpStatus.OK)
+    startTable(@Param('id', ParseIntPipe) id: number) {
+        return this.tablesService.start(id);
     }
 
 }

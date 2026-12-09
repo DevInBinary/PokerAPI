@@ -3,10 +3,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 export interface Table {
-  id: number;
-  name: string;
-  deck: string[];
-  players: number[]
+    id: number;
+    name: string;
+    deck: string[];
+    players: number[];
+    started: boolean; //partie commencé ? true > oui, false > non
+    hands: Record<number, string[]>; //tableau associatif id joueur, les cartes de sa main
 }
 
 @Injectable()
@@ -19,19 +21,25 @@ export class TablesService {
             id: 1,
             name: 'Table1',
             deck: this.createDeck(),
-            players: []
+            players: [],
+            started: false,
+            hands: {}
         },
         {
             id: 2,
             name: 'Table2',
             deck: this.createDeck(),
-            players: []
+            players: [],
+            started: false,
+            hands: {}
         },
         {
             id: 3,
             name: 'Table3',
             deck: this.createDeck(),
-            players: []
+            players: [],
+            started: false,
+            hands: {}
         },
     ];
   }
@@ -75,7 +83,9 @@ export class TablesService {
             id: this.tables.length + 1,
             name,
             deck: this.createDeck(),
-            players: []
+            players: [],
+            started: false,
+            hands: {}
         };
         
         this.tables.push(table);
@@ -100,6 +110,23 @@ export class TablesService {
             throw new NotFoundException('Table not found');
         }
         table.players = table.players.filter((id) => id !== playerId);
+        return table;
+    }
+
+    start(tableId: number): Table {
+        const table = this.tables.find((t) => t.id === tableId);
+        if (!table) {
+            throw new NotFoundException('Table not found');
+        }
+
+        table.deck = this.shuffleDeck(table.deck);
+        table.started = true;
+        table.hands = {};
+
+        for (const playerId of table.players) {
+            table.hands[playerId] = [table.deck.pop()!, table.deck.pop()!]; //.pop() -> supprime et renvoie le dernier élément du tableau
+        }
+
         return table;
     }
 
