@@ -37,12 +37,26 @@ export class TablesService {
   }
 
     private createDeck(): string[] {
-        return [
+        const deck = [
         'A♠', 'K♠', 'Q♠', 'J♠', '10♠', '9♠', '8♠', '7♠', '6♠', '5♠', '4♠', '3♠', '2♠',
         'A♥', 'K♥', 'Q♥', 'J♥', '10♥', '9♥', '8♥', '7♥', '6♥', '5♥', '4♥', '3♥', '2♥',
         'A♦', 'K♦', 'Q♦', 'J♦', '10♦', '9♦', '8♦', '7♦', '6♦', '5♦', '4♦', '3♦', '2♦',
         'A♣', 'K♣', 'Q♣', 'J♣', '10♣', '9♣', '8♣', '7♣', '6♣', '5♣', '4♣', '3♣', '2♣',
-        ];
+        ]
+        return this.shuffleDeck(deck);;
+    }
+
+    private shuffleDeck(deck: string[]): string[] {
+        return [...deck].sort(() => Math.random() - 0.5);
+    }
+
+    shuffle(tableId: number): Table {
+        const table = this.tables.find((t) => t.id === tableId);
+        if (!table) {
+        throw new NotFoundException('Table not found');
+        }
+        table.deck = this.shuffleDeck(table.deck);
+        return table;
     }
 
     getOne(id: number)  {

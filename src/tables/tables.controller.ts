@@ -28,6 +28,12 @@ export class TablesController {
         return this.tablesService.create(body.name)
     }
 
+    @Post(':id/shuffle')
+        @HttpCode(HttpStatus.OK)
+        shuffleTable(@Param('id', ParseIntPipe) id: number) {
+        return this.tablesService.shuffle(id);
+    }
+
     @Post(':id/join')
     @HttpCode(HttpStatus.OK)
     joinTable(@CurrentUser() user: Player, @Param('id', ParseIntPipe) id: number) {
