@@ -30,10 +30,6 @@ export class PlayersService {
         return this.repo.findOneBy({ id: user_id });
     }
 
-    async findCredentials(email:string) : Promise<PlayerEntity|null>{
-        return this.repo.findOneBy({ email });
-    }
-
     async findByEmail(email: string) : Promise<PlayerEntity|null>{
         return this.repo.findOneBy({ email });
     }

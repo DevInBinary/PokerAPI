@@ -1,11 +1,12 @@
 //tables.service.ts
 
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 
 export interface Table {
   id: number;
   name: string;
   deck: string[];
+  players: number[]
 }
 
 @Injectable()
@@ -18,16 +19,19 @@ export class TablesService {
             id: 1,
             name: 'Table1',
             deck: this.createDeck(),
+            players: []
         },
         {
             id: 2,
             name: 'Table2',
             deck: this.createDeck(),
+            players: []
         },
         {
             id: 3,
             name: 'Table3',
             deck: this.createDeck(),
+            players: []
         },
     ];
   }
@@ -47,19 +51,33 @@ export class TablesService {
         */   
         return this.tables.find(table => table.id === id);     
     }
+    
     getAll() {
         return this.tables;
     }
+    
     create(name: string) {
         const table: Table = {
             id: this.tables.length + 1,
             name,
             deck: this.createDeck(),
+            players: []
         };
         
         this.tables.push(table);
 
         return table;
     }
+
+    join(tableId: number, playerId: number): Table {
+    const table = this.tables.find((t) => t.id === tableId);
+    if (!table) {
+      throw new NotFoundException('Table not found');
+    }
+    if (!table.players.includes(playerId)) {
+      table.players.push(playerId);
+    }
+    return table;
+  }
 
 }

@@ -25,7 +25,7 @@ export class CredentialsService {
 
   /** The user, or `null` when the email or the password is wrong. */
   async verify(email: string, password: string): Promise<Player | null> {
-    const found = await this.playerService.findCredentials(email);
+    const found = await this.playerService.findByEmail(email);
     // With no account (or no password), verify() checks a dummy hash, so the
     // response time does not reveal which emails are registered.
     const valid = await this.passwordHasher.verify(password, found?.password);
