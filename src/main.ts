@@ -10,15 +10,17 @@ async function bootstrap() {
   app.useGlobalPipes(
     new ValidationPipe({whitelist: true, forbidNonWhitelisted: true})
   )
-
+  
   const config = new DocumentBuilder()
-  .setTitle('PokerAKI')
-  .setDescription('A game')
-  .setVersion('1.0.1')
-  .addTag('pokerapi')
-  .build()
-  const documentFactory = () => SwaggerModule.createDocument(app, config)
+    .setTitle('Poker API example')
+    .setDescription('The Poker API description')
+    .setVersion('1.0')
+    .addTag('poker')
+    .build();
+  const documentFactory = () => SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, documentFactory);
+
+
 
   await app.listen(process.env.PORT ?? 8080);
 }
