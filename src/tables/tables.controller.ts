@@ -27,6 +27,12 @@ export class TablesController {
         return this.tablesService.create(body.name)
     }
 
+    @Post(':id/shuffle')
+    @HttpCode(HttpStatus.OK)
+    shuffleTable(@Param('id', ParseIntPipe) id: number) {
+        return this.tablesService.shuffle(id);
+    }
+
     @Post(':id/join')
     @HttpCode(HttpStatus.OK)
     joinTable(@CurrentUser() user: Player, @Param('id', ParseIntPipe) id: number) {
@@ -37,6 +43,12 @@ export class TablesController {
     @HttpCode(HttpStatus.OK)
     leaveTable(@CurrentUser() user: Player, @Param('id', ParseIntPipe) id: number) {
         return this.tablesService.leave(id, user.id);
+    }
+
+    @Post(':id/start')
+    @HttpCode(HttpStatus.OK)
+    startTable(@Param('id', ParseIntPipe) id: number) {
+        return this.tablesService.start(id);
     }
 
 }
